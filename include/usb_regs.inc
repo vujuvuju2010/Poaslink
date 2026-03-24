@@ -1,0 +1,54 @@
+/* STM32F427 USB OTG FS Register Definitions */
+
+/* USB OTG FS Base */
+.equ USB_OTG_FS_BASE,       0x50000000
+
+/* Global Registers */
+.equ USB_OTG_GOTGCTL,       USB_OTG_FS_BASE + 0x000
+.equ USB_OTG_GOTGINT,       USB_OTG_FS_BASE + 0x004
+.equ USB_OTG_GAHBCFG,       USB_OTG_FS_BASE + 0x008
+.equ USB_OTG_GUSBCFG,       USB_OTG_FS_BASE + 0x00C
+.equ USB_OTG_GRSTCTL,       USB_OTG_FS_BASE + 0x010
+.equ USB_OTG_GINTSTS,       USB_OTG_FS_BASE + 0x014
+.equ USB_OTG_GINTMSK,       USB_OTG_FS_BASE + 0x018
+.equ USB_OTG_GRXSTSR,       USB_OTG_FS_BASE + 0x01C
+.equ USB_OTG_GRXFSIZ,       USB_OTG_FS_BASE + 0x024
+.equ USB_OTG_DIEPTXF0,      USB_OTG_FS_BASE + 0x028
+.equ USB_OTG_GCCFG,         USB_OTG_FS_BASE + 0x038
+
+/* Device Registers */
+.equ USB_OTG_DCFG,          USB_OTG_FS_BASE + 0x800
+.equ USB_OTG_DCTL,          USB_OTG_FS_BASE + 0x804
+.equ USB_OTG_DSTS,          USB_OTG_FS_BASE + 0x808
+.equ USB_OTG_DIEPMSK,       USB_OTG_FS_BASE + 0x810
+.equ USB_OTG_DOEPMSK,       USB_OTG_FS_BASE + 0x814
+.equ USB_OTG_DAINT,         USB_OTG_FS_BASE + 0x818
+.equ USB_OTG_DAINTMSK,      USB_OTG_FS_BASE + 0x81C
+
+/* Endpoint Registers (IN) */
+.equ USB_OTG_DIEPCTL0,      USB_OTG_FS_BASE + 0x900
+.equ USB_OTG_DIEPINT0,      USB_OTG_FS_BASE + 0x908
+.equ USB_OTG_DIEPTSIZ0,     USB_OTG_FS_BASE + 0x910
+
+/* Endpoint Registers (OUT) */
+.equ USB_OTG_DOEPCTL0,      USB_OTG_FS_BASE + 0xB00
+.equ USB_OTG_DOEPINT0,      USB_OTG_FS_BASE + 0xB08
+.equ USB_OTG_DOEPTSIZ0,     USB_OTG_FS_BASE + 0xB10
+
+/* USB Device Class - CDC (Virtual COM Port) */
+.equ USB_CDC_SEND_ENCAPSULATED_COMMAND,    0x00
+.equ USB_CDC_GET_ENCAPSULATED_RESPONSE,    0x01
+.equ USB_CDC_SET_LINE_CODING,              0x20
+.equ USB_CDC_GET_LINE_CODING,              0x21
+.equ USB_CDC_SET_CONTROL_LINE_STATE,       0x22
+
+/* USB Standard Requests */
+.equ USB_REQ_GET_STATUS,        0x00
+.equ USB_REQ_SET_ADDRESS,       0x05
+.equ USB_REQ_GET_DESCRIPTOR,    0x06
+.equ USB_REQ_SET_CONFIGURATION, 0x09
+
+/* Descriptor Types */
+.equ USB_DESC_TYPE_DEVICE,      0x01
+.equ USB_DESC_TYPE_CONFIGURATION, 0x02
+.equ USB_DESC_TYPE_STRING,      0x03
