@@ -60,6 +60,7 @@
 /* TIM - Timers for PWM */
 .equ TIM1_BASE,         0x40010000
 .equ TIM2_BASE,         0x40000000
+.equ TIM7_BASE,         0x40001400
 .equ TIM_CR1,           0x00
 .equ TIM_PSC,           0x28
 .equ TIM_ARR,           0x2C
@@ -74,3 +75,10 @@
 
 /* Flash Interface */
 .equ FLASH_ACR,         0x40023C00
+
+/* Independent Watchdog (IWDG) */
+.equ IWDG_BASE,         0x40003000
+.equ IWDG_KR,           0x00
+.equ IWDG_PR,           0x04
+.equ IWDG_RLR,          0x08
+.equ IWDG_SR,           0x0C

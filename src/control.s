@@ -244,6 +244,8 @@ update_thrusters:
 .align 4
 const_500:      .float 500.0
 const_1000:     .float 1000.0
+const_neg1:     .float -1.0
+const_pos1:     .float 1.0
 
 /* Convert float thrust (-1.0 to 1.0) to PWM (1000-2000us) */
 .section .text.float_to_pwm
@@ -253,8 +255,10 @@ float_to_pwm:
     /* Output: r0 = PWM value (1000-2000us) */
     
     /* Clamp to -1.0 to 1.0 */
-    vmov.f32 s9, #-1.0
-    vmov.f32 s10, #1.0
+    ldr r0, =const_neg1
+    vldr.32 s9, [r0]
+    ldr r0, =const_pos1
+    vldr.32 s10, [r0]
     vcmp.f32 s8, s9
     vmrs APSR_nzcv, FPSCR
     it lt
@@ -265,7 +269,8 @@ float_to_pwm:
     vmovgt.f32 s8, s10
     
     /* Scale: (thrust + 1.0) * 500 + 1000 */
-    vmov.f32 s9, #1.0
+    ldr r0, =const_1000
+    vldr.32 s9, [r0]
     vadd.f32 s8, s8, s9
     ldr r0, =const_500
     vldr.32 s9, [r0]

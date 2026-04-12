@@ -29,6 +29,15 @@ pid_yaw:        .space 28
 .align 4
 dt_control:     .float 0.01     /* 100Hz control loop */
 zero_float:     .float 0.0
+one_float:      .float 1.0
+neg_one_float:  .float -1.0
+two_float:      .float 2.0
+three_float:    .float 3.0
+four_float:     .float 4.0
+half_float:     .float 0.5
+point_one:      .float 0.1
+neg_ten:        .float -10.0
+ten:            .float 10.0
 
 .section .text.pid_init
 .global pid_init
@@ -38,60 +47,74 @@ pid_init:
     
     /* Initialize depth PID: kp=2.0, ki=0.5, kd=1.0 */
     ldr r4, =pid_depth
-    vmov.f32 s0, #2.0
+    ldr r0, =two_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4]
-    vmov.f32 s0, #0.5
+    ldr r0, =half_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #4]
-    vmov.f32 s0, #1.0
+    ldr r0, =one_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #8]
     ldr r0, =zero_float
     vldr.32 s0, [r0]
     vstr.32 s0, [r4, #12]   /* integral */
     vstr.32 s0, [r4, #16]   /* prev_error */
-    vmov.f32 s0, #-1.0
+    ldr r0, =neg_one_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #20]   /* output_min */
-    vmov.f32 s0, #1.0
+    ldr r0, =one_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #24]   /* output_max */
     
     /* Initialize roll PID: kp=4.0, ki=0.1, kd=0.5 */
     ldr r4, =pid_roll
-    vmov.f32 s0, #4.0
+    ldr r0, =four_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4]
-    ldr r0, =0x3DCCCCCD  /* 0.1 */
-    vmov s0, r0
+    ldr r0, =point_one
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #4]
-    vmov.f32 s0, #0.5
+    ldr r0, =half_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #8]
     ldr r0, =zero_float
     vldr.32 s0, [r0]
     vstr.32 s0, [r4, #12]
     vstr.32 s0, [r4, #16]
-    vmov.f32 s0, #-1.0
+    ldr r0, =neg_one_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #20]
-    vmov.f32 s0, #1.0
+    ldr r0, =one_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #24]
     
     /* Initialize pitch PID: same as roll */
     ldr r4, =pid_pitch
-    vmov.f32 s0, #4.0
+    ldr r0, =four_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4]
-    ldr r0, =0x3DCCCCCD  /* 0.1 */
-    vmov s0, r0
+    ldr r0, =point_one
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #4]
-    vmov.f32 s0, #0.5
+    ldr r0, =half_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #8]
     ldr r0, =zero_float
     vldr.32 s0, [r0]
     vstr.32 s0, [r4, #12]
     vstr.32 s0, [r4, #16]
-    vmov.f32 s0, #-1.0
+    ldr r0, =neg_one_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #20]
-    vmov.f32 s0, #1.0
+    ldr r0, =one_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #24]
     
     /* Initialize yaw PID: kp=3.0, ki=0.05, kd=0.3 */
     ldr r4, =pid_yaw
-    vmov.f32 s0, #3.0
+    ldr r0, =three_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4]
     ldr r0, =0x3D4CCCCD  /* 0.05 */
     vmov s0, r0
@@ -103,9 +126,11 @@ pid_init:
     vldr.32 s0, [r0]
     vstr.32 s0, [r4, #12]
     vstr.32 s0, [r4, #16]
-    vmov.f32 s0, #-1.0
+    ldr r0, =neg_one_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #20]
-    vmov.f32 s0, #1.0
+    ldr r0, =one_float
+    vldr.32 s0, [r0]
     vstr.32 s0, [r4, #24]
     
     pop {r4-r6, pc}
@@ -142,8 +167,10 @@ pid_compute:
     vadd.f32 s6, s6, s10
     
     /* Anti-windup: clamp integral */
-    vmov.f32 s10, #-10.0
-    vmov.f32 s11, #10.0
+    ldr r0, =neg_ten
+    vldr.32 s10, [r0]
+    ldr r0, =ten
+    vldr.32 s11, [r0]
     vcmp.f32 s6, s10
     vmrs APSR_nzcv, FPSCR
     it lt

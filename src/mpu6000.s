@@ -55,12 +55,25 @@ velocity_z: .float 0.0
 mpu6000_init:
     push {r4-r5, lr}
 
-    /* Check WHO_AM_I */
+    /* Check WHO_AM_I - try both possible values */
     ldr r0, =MPU6000_WHO_AM_I
     bl mpu6000_read_reg
-    cmp r0, #0x68
-    bne mpu_init_fail
     
+    /* MPU6000 = 0x68, MPU6050 = 0x68, MPU9250 = 0x71 */
+    cmp r0, #0x68
+    beq mpu_id_ok
+    cmp r0, #0x71
+    beq mpu_id_ok
+    
+    /* Unknown ID - log and fail */
+    push {r0}
+    ldr r0, =mpu_id_fail_msg
+    bl log_string
+    pop {r0}
+    mov r0, #0
+    b mpu_init_exit
+    
+mpu_id_ok:
     /* Wake up sensor (clear sleep bit) */
     ldr r0, =MPU6000_PWR_MGMT_1
     mov r1, #0x00
@@ -87,9 +100,6 @@ mpu6000_init:
     
     mov r0, #1  /* Success */
     b mpu_init_exit
-    
-mpu_init_fail:
-    mov r0, #0  /* Failure */
     
 mpu_init_exit:
     pop {r4-r5, pc}
@@ -258,3 +268,7 @@ get_attitude:
     vldr.32 s2, [r0, #8]
     bx lr
 .size get_attitude, .-get_attitude
+
+.section .rodata
+mpu_id_fail_msg:    .asciz "ERROR: MPU WHO_AM_I mismatch!\r\n"
+

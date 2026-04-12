@@ -93,21 +93,34 @@ i2c_write_reg:
     orr r0, r0, #(1 << 8)  /* START */
     str r0, [r7, #I2C_CR1]
     
-    /* Wait for SB flag */
+    /* Wait for SB flag with timeout */
+    ldr r0, =10000
 wait_sb:
-    ldr r0, [r7, #I2C_SR1]
-    tst r0, #(1 << 0)
-    beq wait_sb
+    ldr r1, [r7, #I2C_SR1]
+    tst r1, #(1 << 0)
+    bne sb_ready
+    subs r0, r0, #1
+    bne wait_sb
+    /* Timeout - return error */
+    mov r0, #0xFF
+    b i2c_write_exit
+sb_ready:
     
     /* Send device address (write) */
     lsl r4, r4, #1
     str r4, [r7, #I2C_DR]
     
-    /* Wait for ADDR flag */
+    /* Wait for ADDR flag with timeout */
+    ldr r0, =10000
 wait_addr:
-    ldr r0, [r7, #I2C_SR1]
-    tst r0, #(1 << 1)
-    beq wait_addr
+    ldr r1, [r7, #I2C_SR1]
+    tst r1, #(1 << 1)
+    bne addr_ready
+    subs r0, r0, #1
+    bne wait_addr
+    mov r0, #0xFF
+    b i2c_write_exit
+addr_ready:
     
     /* Clear ADDR by reading SR2 */
     ldr r0, [r7, #I2C_SR2]
@@ -115,26 +128,40 @@ wait_addr:
     /* Send register address */
     str r5, [r7, #I2C_DR]
     
-    /* Wait for TXE */
+    /* Wait for TXE with timeout */
+    ldr r0, =10000
 wait_txe1:
-    ldr r0, [r7, #I2C_SR1]
-    tst r0, #(1 << 7)
-    beq wait_txe1
+    ldr r1, [r7, #I2C_SR1]
+    tst r1, #(1 << 7)
+    bne txe1_ready
+    subs r0, r0, #1
+    bne wait_txe1
+    mov r0, #0xFF
+    b i2c_write_exit
+txe1_ready:
     
     /* Send data */
     str r6, [r7, #I2C_DR]
     
-    /* Wait for TXE */
+    /* Wait for TXE with timeout */
+    ldr r0, =10000
 wait_txe2:
-    ldr r0, [r7, #I2C_SR1]
-    tst r0, #(1 << 7)
-    beq wait_txe2
+    ldr r1, [r7, #I2C_SR1]
+    tst r1, #(1 << 7)
+    bne txe2_ready
+    subs r0, r0, #1
+    bne wait_txe2
+    mov r0, #0xFF
+    b i2c_write_exit
+txe2_ready:
     
     /* Generate STOP */
     ldr r0, [r7, #I2C_CR1]
     orr r0, r0, #(1 << 9)  /* STOP */
     str r0, [r7, #I2C_CR1]
     
+    mov r0, #0  /* Success */
+i2c_write_exit:
     pop {r4-r7, pc}
 .size i2c_write_reg, .-i2c_write_reg
 
@@ -220,11 +247,17 @@ wait_addr_read2:
     orr r0, r0, #(1 << 9)  /* STOP */
     str r0, [r7, #I2C_CR1]
     
-    /* Wait for RXNE */
+    /* Wait for RXNE with timeout */
+    ldr r0, =10000
 wait_rxne:
-    ldr r0, [r7, #I2C_SR1]
-    tst r0, #(1 << 6)
-    beq wait_rxne
+    ldr r1, [r7, #I2C_SR1]
+    tst r1, #(1 << 6)
+    bne rxne_ready
+    subs r0, r0, #1
+    bne wait_rxne
+    mov r0, #0xFF
+    b i2c_read_exit
+rxne_ready:
     
     /* Read data */
     ldr r0, [r7, #I2C_DR]
@@ -234,6 +267,8 @@ wait_rxne:
     orr r1, r1, #(1 << 10)
     str r1, [r7, #I2C_CR1]
     
+    mov r0, #0  /* Success */
+i2c_read_exit:
     pop {r4-r7, pc}
 .size i2c_read_reg, .-i2c_read_reg
 

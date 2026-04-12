@@ -392,6 +392,7 @@ poaslink_send_depth:
 
 /* Set all motors to neutral */
 .section .text.motors_neutral
+.global motors_neutral
 .type motors_neutral, %function
 motors_neutral:
     push {r4-r5, lr}

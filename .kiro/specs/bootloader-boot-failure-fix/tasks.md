@@ -1,0 +1,99 @@
+# Implementation Plan
+
+- [-] 1. Write bug condition exploration test
+  - **Property 1: Bug Condition** - SystemInit Never Called During Boot
+  - **CRITICAL**: This test MUST FAIL on unfixed code - failure confirms the bug exists
+  - **DO NOT attempt to fix the test or the code when it fails**
+  - **NOTE**: This test encodes the expected behavior - it will validate the fix when it passes after implementation
+  - **GOAL**: Surface counterexamples that demonstrate the bug exists
+  - **Scoped PBT Approach**: For this deterministic boot sequence bug, scope the property to the concrete failing case: boot sequence where Reset_Handler executes without calling SystemInit
+  - Test that after Reset_Handler executes, SystemInit was called, system clock is 168MHz, USB clock is 48MHz, and interrupts are enabled
+  - The test assertions should match the Expected Behavior Properties from design:
+    - SystemInit was called during boot sequence
+    - System clock configured to 168MHz (RCC_CFGR.SWS shows PLL)
+    - USB clock configured to 48MHz (RCC_PLLCFGR.PLLQ properly set)
+    - Interrupts enabled (PRIMASK == 0)
+    - USB device remains visible and functional
+  - Run test on UNFIXED code using Renode emulation
+  - **EXPECTED OUTCOME**: Test FAILS (this is correct - it proves the bug exists)
+  - Document counterexamples found:
+    - RCC_CFGR.SWS shows HSI (00) instead of PLL (10)
+    - PRIMASK shows interrupts disabled (1)
+    - USB device disappears after brief enumeration
+  - Mark task complete when test is written, run, and failure is documented
+  - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
+
+- [ ] 2. Write preservation property tests (BEFORE implementing fix)
+  - **Property 2: Preservation** - Boot Sequence Initialization Preserved
+  - **IMPORTANT**: Follow observation-first methodology
+  - Observe behavior on UNFIXED code for boot sequence initialization:
+    - .data section is copied from flash to RAM correctly
+    - .bss section is zeroed correctly
+    - VTOR is set to 0x08004000
+    - Watchdog is kicked at appropriate points
+    - main() is called as application entry point
+  - Write tests capturing observed behavior patterns from Preservation Requirements:
+    - Data section contents match expected values after boot
+    - BSS section is properly zeroed
+    - VTOR register reads 0x08004000
+    - Watchdog prevents resets during initialization
+    - main() executes after initialization
+  - Run tests on UNFIXED code using Renode emulation
+  - **EXPECTED OUTCOME**: Tests PASS (this confirms baseline behavior to preserve)
+  - Mark task complete when tests are written, run, and passing on unfixed code
+  - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
+
+- [ ] 3. Fix for bootloader boot failure
+
+  - [ ] 3.1 Implement the fix in Reset_Handler (src/startup.s)
+    - Add `bl SystemInit` call after BSS zeroing and watchdog kick, before calling main()
+    - Insert the call after the second watchdog kick (around line 60)
+    - Remove the misleading "Keep interrupts disabled" comment
+    - Ensure proper boot sequence: VTOR setup → data copy → BSS zero → watchdog kick → SystemInit → main()
+    - _Bug_Condition: isBugCondition(executionPath) where Reset_Handler executes without calling SystemInit_
+    - _Expected_Behavior: SystemInit called, system clock 168MHz, USB clock 48MHz, interrupts enabled before main()_
+    - _Preservation: .data copy, .bss zeroing, VTOR setup, watchdog kicking, main() call unchanged_
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
+
+  - [ ] 3.2 Add interrupt enable to SystemInit (src/system.s)
+    - Insert `cpsie i` instruction before the final `pop {r4, pc}` in SystemInit
+    - This re-enables interrupts after all clock and peripheral configuration is complete
+    - Ensures USB and other interrupt-driven peripherals can function
+    - _Bug_Condition: Interrupts remain disabled after Reset_Handler completes_
+    - _Expected_Behavior: Interrupts enabled after SystemInit returns_
+    - _Requirements: 2.5_
+
+  - [ ] 3.3 Verify bug condition exploration test now passes
+    - **Property 1: Expected Behavior** - SystemInit Called During Boot
+    - **IMPORTANT**: Re-run the SAME test from task 1 - do NOT write a new test
+    - The test from task 1 encodes the expected behavior
+    - When this test passes, it confirms the expected behavior is satisfied
+    - Run bug condition exploration test from step 1 using Renode emulation
+    - **EXPECTED OUTCOME**: Test PASSES (confirms bug is fixed)
+    - Verify:
+      - SystemInit was called during boot
+      - System clock is 168MHz (RCC_CFGR.SWS shows PLL)
+      - USB clock is 48MHz (RCC_PLLCFGR.PLLQ correct)
+      - Interrupts enabled (PRIMASK == 0)
+      - USB device remains visible and functional
+    - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
+
+  - [ ] 3.4 Verify preservation tests still pass
+    - **Property 2: Preservation** - Boot Sequence Initialization Preserved
+    - **IMPORTANT**: Re-run the SAME tests from task 2 - do NOT write new tests
+    - Run preservation property tests from step 2 using Renode emulation
+    - **EXPECTED OUTCOME**: Tests PASS (confirms no regressions)
+    - Confirm all initialization steps still work correctly:
+      - .data section copied correctly
+      - .bss section zeroed correctly
+      - VTOR set to 0x08004000
+      - Watchdog kicked appropriately
+      - main() called successfully
+    - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
+
+- [ ] 4. Checkpoint - Ensure all tests pass
+  - Run all tests (bug condition + preservation) on fixed code
+  - Verify USB enumeration works and device remains visible
+  - Verify LED toggle timing is correct (168MHz clock active)
+  - Verify no watchdog resets occur during boot
+  - Ensure all tests pass, ask the user if questions arise

@@ -7,8 +7,14 @@
 
 .include "include/stm32f427.inc"
 
-/* MS5611 I2C Address */
-.equ MS5611_ADDR,       0x77
+/* MS5611 I2C Address - will try both */
+.equ MS5611_ADDR_CSB_LOW,   0x76
+.equ MS5611_ADDR_CSB_HIGH,  0x77
+
+/* Detected address storage */
+.section .bss
+.align 4
+ms5611_addr:    .space 4
 
 /* MS5611 Commands */
 .equ MS5611_RESET,      0x1E
@@ -39,12 +45,41 @@ current_depth:      .float 0.0
 ms5611_init:
     push {r4-r6, lr}
 
-    /* Reset sensor */
-    ldr r0, =MS5611_ADDR
+    /* Try address 0x77 first (CSB high) */
+    ldr r0, =MS5611_ADDR_CSB_HIGH
     ldr r1, =MS5611_RESET
     mov r2, #0
     bl i2c_write_reg
     
+    cmp r0, #0
+    beq ms5611_found_77
+    
+    /* Try address 0x76 (CSB low) */
+    ldr r0, =MS5611_ADDR_CSB_LOW
+    ldr r1, =MS5611_RESET
+    mov r2, #0
+    bl i2c_write_reg
+    
+    cmp r0, #0
+    beq ms5611_found_76
+    
+    /* Neither address worked */
+    ldr r0, =ms5611_fail_msg
+    bl log_string
+    b ms5611_init_exit
+    
+ms5611_found_77:
+    ldr r0, =ms5611_addr
+    ldr r1, =MS5611_ADDR_CSB_HIGH
+    str r1, [r0]
+    b ms5611_reset_done
+    
+ms5611_found_76:
+    ldr r0, =ms5611_addr
+    ldr r1, =MS5611_ADDR_CSB_LOW
+    str r1, [r0]
+    
+ms5611_reset_done:
     /* Wait 10ms for reset */
     ldr r0, =10
     bl delay_ms
@@ -54,7 +89,8 @@ ms5611_init:
     mov r5, #1
     
 read_prom_loop:
-    ldr r0, =MS5611_ADDR
+    ldr r0, =ms5611_addr
+    ldr r0, [r0]
     ldr r1, =MS5611_PROM_READ
     add r1, r1, r5, lsl #1
     bl i2c_read_reg
@@ -63,6 +99,7 @@ read_prom_loop:
     cmp r5, #7
     blt read_prom_loop
 
+ms5611_init_exit:
     pop {r4-r6, pc}
 .size ms5611_init, .-ms5611_init
 
@@ -72,8 +109,12 @@ read_prom_loop:
 ms5611_read:
     push {r4-r8, lr}
 
+    /* Use detected address */
+    ldr r0, =ms5611_addr
+    ldr r7, [r0]
+
     /* Start pressure conversion */
-    ldr r0, =MS5611_ADDR
+    mov r0, r7
     ldr r1, =MS5611_CONV_D1
     mov r2, #0
     bl i2c_write_reg
@@ -83,7 +124,7 @@ ms5611_read:
     bl delay_ms
     
     /* Read pressure ADC (24-bit, 3 bytes) */
-    ldr r0, =MS5611_ADDR
+    mov r0, r7
     ldr r1, =MS5611_ADC_READ
     sub sp, sp, #4
     mov r2, sp
@@ -101,7 +142,7 @@ ms5611_read:
     add sp, sp, #4
     
     /* Start temperature conversion */
-    ldr r0, =MS5611_ADDR
+    mov r0, r7
     ldr r1, =MS5611_CONV_D2
     mov r2, #0
     bl i2c_write_reg
@@ -111,7 +152,7 @@ ms5611_read:
     bl delay_ms
     
     /* Read temperature ADC (24-bit, 3 bytes) */
-    ldr r0, =MS5611_ADDR
+    mov r0, r7
     ldr r1, =MS5611_ADC_READ
     sub sp, sp, #4
     mov r2, sp
@@ -204,15 +245,6 @@ get_depth:
     bx lr
 .size get_depth, .-get_depth
 
-/* Delay milliseconds (approximate) */
-.section .text.delay_ms
-.global delay_ms
-.type delay_ms, %function
-delay_ms:
-    ldr r1, =42000
-    mul r0, r0, r1
-delay_loop:
-    subs r0, r0, #1
-    bne delay_loop
-    bx lr
-.size delay_ms, .-delay_ms
+.section .rodata
+ms5611_fail_msg:    .asciz "ERROR: MS5611 not found at 0x76 or 0x77!\r\n"
+
