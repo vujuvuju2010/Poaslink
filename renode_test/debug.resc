@@ -1,0 +1,35 @@
+using sysbus
+
+mach create "pixhawk"
+machine LoadPlatformDescription @renode_test/pixhawk.repl
+
+sysbus LoadELF @build/firmware.elf
+
+# Check reset vector
+echo "=== Vector Table at 0x08004000 ==="
+sysbus ReadDoubleWord 0x08004000
+sysbus ReadDoubleWord 0x08004004
+
+# Set PC and SP from vector table
+cpu SP `sysbus ReadDoubleWord 0x08004000`
+cpu PC `sysbus ReadDoubleWord 0x08004004`
+
+echo "=== Initial State ==="
+cpu PC
+cpu SP
+
+# Enable instruction tracing
+logLevel -1 cpu
+
+# Step through first 500 instructions
+cpu Step 500
+
+echo "=== After 500 steps ==="
+cpu PC
+cpu SP
+cpu LR
+
+# Check if we're in the infinite loop
+sysbus ReadDoubleWord 0x0800543C
+
+pause

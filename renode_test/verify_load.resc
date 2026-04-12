@@ -1,0 +1,25 @@
+using sysbus
+
+mach create "pixhawk"
+machine LoadPlatformDescription @renode_test/pixhawk_simple.repl
+
+# Load bootloader
+sysbus LoadBinary @renode_test/PX4-Bootloader/build/px4fmuv3_bl/px4fmuv3_bl.bin 0x08000000
+
+# Load firmware
+sysbus LoadBinary @build/firmware.bin 0x08004000
+
+echo "=== Checking memory contents ==="
+echo "Bootloader at 0x08000000:"
+sysbus ReadDoubleWord 0x08000000
+sysbus ReadDoubleWord 0x08000004
+
+echo "Firmware vector table at 0x08004000:"
+sysbus ReadDoubleWord 0x08004000
+sysbus ReadDoubleWord 0x08004004
+
+echo "Firmware descriptor at 0x0800419C:"
+sysbus ReadDoubleWord 0x0800419C
+sysbus ReadDoubleWord 0x080041A0
+
+pause

@@ -1,0 +1,53 @@
+using sysbus
+
+mach create "pixhawk"
+machine LoadPlatformDescription @renode_test/pixhawk_simple.repl
+
+# Load bootloader and firmware
+sysbus LoadBinary @renode_test/PX4-Bootloader/build/px4fmuv3_bl/px4fmuv3_bl.bin 0x08000000
+sysbus LoadBinary @build/firmware.bin 0x08004000
+
+echo "=== Simulating PX4 Bootloader Behavior ==="
+
+# Check 1: Verify firmware descriptor
+echo "Checking firmware descriptor at 0x0800419C..."
+sysbus ReadDoubleWord 0x0800419C
+sysbus ReadDoubleWord 0x080041A0
+
+# Check 2: Verify vector table
+echo "Checking vector table at 0x08004000..."
+echo "SP:"
+sysbus ReadDoubleWord 0x08004000
+echo "Reset vector:"
+sysbus ReadDoubleWord 0x08004004
+
+# Simulate bootloader jump_to_app function:
+# 1. Deinit bootloader peripherals (simulated by doing nothing)
+# 2. Set VTOR to application base
+sysbus WriteDoubleWord 0xE000ED08 0x08004000
+
+# 3. Load SP and PC from app vector table
+cpu SP `sysbus ReadDoubleWord 0x08004000`
+cpu PC `sysbus ReadDoubleWord 0x08004004`
+
+echo ""
+echo "=== Bootloader jumping to firmware ==="
+echo "VTOR: 0x08004000"
+echo "SP:"
+cpu SP
+echo "PC:"
+cpu PC
+echo ""
+
+logLevel 3
+
+# Run firmware
+emulation RunFor "00:00:02"
+
+echo ""
+echo "=== Firmware Status After 2 Seconds ==="
+cpu PC
+cpu SP
+
+# Check if in main loop
+pause

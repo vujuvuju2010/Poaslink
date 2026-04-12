@@ -1,0 +1,24 @@
+using sysbus
+
+mach create "pixhawk"
+machine LoadPlatformDescription @renode_test/stm32f427_full.repl
+
+# Load UNMODIFIED bootloader + new firmware
+sysbus LoadBinary @renode_test/PX4-Bootloader/build/px4fmuv3_bl/px4fmuv3_bl.bin 0x08000000
+sysbus LoadBinary @build/firmware.bin 0x08004000
+
+# Pre-set RCC flags so bootloader clock deinit passes
+sysbus WriteDoubleWord 0x40023800 0x03010083
+sysbus WriteDoubleWord 0x40023804 0x24003010
+sysbus WriteDoubleWord 0x40023808 0x0000000C
+
+# Set SP/PC to firmware directly (bypass bootloader)
+cpu SP 0x20030000
+cpu PC 0x08005425
+
+echo "=== Testing firmware after bootloader handoff ==="
+echo "Starting directly at firmware Reset_Handler"
+echo ""
+
+logLevel 3
+start

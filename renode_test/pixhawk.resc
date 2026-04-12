@@ -1,0 +1,15 @@
+using sysbus
+
+mach create "pixhawk"
+machine LoadPlatformDescription @renode_test/pixhawk.repl
+
+sysbus LoadELF @build/firmware.elf
+
+# Set PC and SP manually to your reset vector
+cpu PC 0x08004001
+cpu SP 0x20030000
+
+# Optional: log everything
+logLevel 3
+
+start

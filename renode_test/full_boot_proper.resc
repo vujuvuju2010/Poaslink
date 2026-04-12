@@ -1,0 +1,24 @@
+using sysbus
+
+mach create "pixhawk"
+machine LoadPlatformDescription @renode_test/stm32f427_full.repl
+
+# Load patched bootloader (wait loops NOPed)
+sysbus LoadBinary @renode_test/px4fmuv3_bl_patched.bin 0x08000000
+sysbus LoadBinary @build/firmware.bin 0x08004000
+
+# Pre-initialize RCC to skip clock waits
+sysbus WriteDoubleWord 0x40023800 0x03830083
+sysbus WriteDoubleWord 0x40023808 0x0000000C
+
+# Start from bootloader
+cpu SP `sysbus ReadDoubleWord 0x08000000`
+cpu PC `sysbus ReadDoubleWord 0x08000004`
+
+echo "=== Bootloader + Firmware Test ==="
+echo "Bootloader will get stuck in peripheral init."
+echo "Use: pause, cpu PC 0x80002A4, start to jump to jump_to_app"
+echo ""
+
+logLevel 3
+start

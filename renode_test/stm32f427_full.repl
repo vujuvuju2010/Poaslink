@@ -1,0 +1,83 @@
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m4f"
+    nvic: nvic
+
+nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    priorityMask: 0xF0
+    systickFrequency: 168000000
+    IRQ -> cpu@0
+
+flash: Memory.MappedMemory @ sysbus 0x08000000
+    size: 0x200000
+
+sram: Memory.MappedMemory @ sysbus 0x20000000
+    size: 0x30000
+
+ccram: Memory.MappedMemory @ sysbus 0x10000000
+    size: 0x10000
+
+rcc: Memory.MappedMemory @ sysbus 0x40023800
+    size: 0x400
+
+pwr: Memory.MappedMemory @ sysbus 0x40007000
+    size: 0x400
+
+flash_ctrl: Memory.MappedMemory @ sysbus 0x40023C00
+    size: 0x400
+
+iwdg: Memory.MappedMemory @ sysbus 0x40003000
+    size: 0x400
+
+gpioA: Memory.MappedMemory @ sysbus 0x40020000
+    size: 0x400
+
+gpioB: Memory.MappedMemory @ sysbus 0x40020400
+    size: 0x400
+
+gpioC: Memory.MappedMemory @ sysbus 0x40020800
+    size: 0x400
+
+gpioD: Memory.MappedMemory @ sysbus 0x40020C00
+    size: 0x400
+
+gpioE: Memory.MappedMemory @ sysbus 0x40021000
+    size: 0x400
+
+timer1: Memory.MappedMemory @ sysbus 0x40010000
+    size: 0x400
+
+timer2: Memory.MappedMemory @ sysbus 0x40000000
+    size: 0x400
+
+timer3: Memory.MappedMemory @ sysbus 0x40000400
+    size: 0x400
+
+timer4: Memory.MappedMemory @ sysbus 0x40000800
+    size: 0x400
+
+usart1: Memory.MappedMemory @ sysbus 0x40011000
+    size: 0x400
+
+usart2: Memory.MappedMemory @ sysbus 0x40004400
+    size: 0x400
+
+spi1: Memory.MappedMemory @ sysbus 0x40013000
+    size: 0x400
+
+spi2: Memory.MappedMemory @ sysbus 0x40003800
+    size: 0x400
+
+i2c1: Memory.MappedMemory @ sysbus 0x40005400
+    size: 0x400
+
+i2c2: Memory.MappedMemory @ sysbus 0x40005800
+    size: 0x400
+
+usb_otg_fs: Memory.MappedMemory @ sysbus 0x50000000
+    size: 0x40000
+
+dma1: Memory.MappedMemory @ sysbus 0x40026000
+    size: 0x400
+
+dma2: Memory.MappedMemory @ sysbus 0x40026400
+    size: 0x400

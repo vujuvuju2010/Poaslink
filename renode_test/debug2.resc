@@ -1,0 +1,22 @@
+using sysbus
+
+mach create "pixhawk"
+machine LoadPlatformDescription @renode_test/pixhawk.repl
+
+sysbus LoadELF @build/firmware.elf
+
+cpu SP `sysbus ReadDoubleWord 0x08004000`
+cpu PC `sysbus ReadDoubleWord 0x08004004`
+
+echo "Starting continuous execution for 1 second..."
+
+# Let it run before starting
+emulation RunFor "00:00:01"
+
+echo "=== After 1 second ==="
+cpu PC
+cpu LR
+cpu GetRegisterUnsafe 0
+cpu GetRegisterUnsafe 1
+
+pause

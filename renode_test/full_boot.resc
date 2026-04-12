@@ -1,0 +1,34 @@
+using sysbus
+
+mach create "pixhawk"
+machine LoadPlatformDescription @renode_test/pixhawk_simple.repl
+
+# Load real PX4 bootloader at 0x08000000
+sysbus LoadBinary @renode_test/PX4-Bootloader/build/px4fmuv3_bl/px4fmuv3_bl.bin 0x08000000
+
+# Load your firmware at 0x08004000 (16KB offset)
+sysbus LoadBinary @build/firmware.bin 0x08004000
+
+# Start from bootloader
+cpu SP `sysbus ReadDoubleWord 0x08000000`
+cpu PC `sysbus ReadDoubleWord 0x08000004`
+
+# Pre-set peripheral registers
+sysbus WriteDoubleWord 0x40023800 0x03830083  # RCC_CR
+sysbus WriteDoubleWord 0x40023808 0x0000000C  # RCC_CFGR
+
+echo "Running bootloader with manual loop skips..."
+
+# Step through bootloader init
+cpu Step 1000
+
+echo "Skipping clock wait at 0x80011AA..."
+cpu PC 0x80011B6
+
+cpu Step 500
+
+echo "Current PC:"
+cpu PC
+
+# If stuck at USB wait (0x8001E46), skip it
+pause

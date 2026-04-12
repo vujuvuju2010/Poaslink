@@ -1,0 +1,23 @@
+using sysbus
+
+mach create "pixhawk"
+machine LoadPlatformDescription @renode_test/pixhawk_simple.repl
+
+# Load your firmware at 0x08004000
+sysbus LoadBinary @build/firmware.bin 0x08004000
+
+# Set SP and PC from your firmware's vector table
+cpu SP 0x20030000
+cpu PC 0x080053C1
+
+echo "Running your firmware directly (no bootloader)..."
+logLevel 3
+
+# Run for 1 second
+emulation RunFor "00:00:01"
+
+echo "=== After 1 second ==="
+cpu PC
+cpu LR
+
+pause
